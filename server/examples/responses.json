@@ -1,0 +1,92 @@
+{
+  "register": {
+    "success": {
+      "message": "Usuario registrado exitosamente",
+      "user": {
+        "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "nombre": "Juan Pérez",
+        "email": "juan@example.com",
+        "rol": "user"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImExYjJjM2Q0LWU1ZjYtNzg5MC1hYmNkLWVmMTIzNDU2Nzg5MCIsImVtYWlsIjoianVhbkBleGFtcGxlLmNvbSIsInJvbCI6InVzZXIiLCJpYXQiOjE3MTk3NjQ4MDAsImV4cCI6MTcxOTc2ODQwMH0.example"
+    },
+    "email_duplicate": {
+      "error": {
+        "message": "El email ya está registrado",
+        "statusCode": 409
+      }
+    },
+    "validation_error": {
+      "error": {
+        "message": "Email inválido. La contraseña debe tener al menos 6 caracteres",
+        "statusCode": 400
+      }
+    }
+  },
+  "login": {
+    "success": {
+      "message": "Inicio de sesión exitoso",
+      "user": {
+        "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "nombre": "Juan Pérez",
+        "email": "juan@example.com",
+        "rol": "user"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImExYjJjM2Q0LWU1ZjYtNzg5MC1hYmNkLWVmMTIzNDU2Nzg5MCIsImVtYWlsIjoianVhbkBleGFtcGxlLmNvbSIsInJvbCI6InVzZXIiLCJpYXQiOjE3MTk3NjQ4MDAsImV4cCI6MTcxOTc2ODQwMH0.example"
+    },
+    "invalid_credentials": {
+      "error": {
+        "message": "Credenciales inválidas",
+        "statusCode": 401
+      }
+    }
+  },
+  "profile": {
+    "success": {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "nombre": "Juan Pérez",
+      "email": "juan@example.com",
+      "rol": "user",
+      "createdAt": "2024-06-29T20:00:00.000Z",
+      "updatedAt": "2024-06-29T20:00:00.000Z"
+    },
+    "unauthorized": {
+      "error": {
+        "message": "Token no proporcionado",
+        "statusCode": 401
+      }
+    },
+    "invalid_token": {
+      "error": {
+        "message": "Token inválido o expirado",
+        "statusCode": 401
+      }
+    }
+  },
+  "change_password": {
+    "success": {
+      "message": "Contraseña actualizada exitosamente"
+    },
+    "wrong_current_password": {
+      "error": {
+        "message": "La contraseña actual es incorrecta",
+        "statusCode": 401
+      }
+    },
+    "same_password": {
+      "error": {
+        "message": "La nueva contraseña debe ser diferente a la actual",
+        "statusCode": 400
+      }
+    }
+  },
+  "logout": {
+    "success": {
+      "message": "Sesión cerrada exitosamente"
+    }
+  },
+  "health": {
+    "status": "ok",
+    "timestamp": "2024-06-29T20:00:00.000Z"
+  }
+}

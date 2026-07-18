@@ -1,0 +1,114 @@
+### ============================================
+### EJEMPLOS DE REQUESTS - TALLER 4
+### ============================================
+
+### Variables
+@baseUrl = http://localhost:3000/api
+@token = <COLOCAR_TOKEN_AQUI>
+@userId = <COLOCAR_USER_ID_AQUI>
+
+### ============================================
+### 1. REGISTRO DE USUARIO
+### ============================================
+
+### Registro exitoso
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nombre": "Juan Perez",
+  "email": "juan@example.com",
+  "password": "password123"
+}
+
+### Registro con email duplicado
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nombre": "Juan Perez",
+  "email": "juan@example.com",
+  "password": "password123"
+}
+
+### ============================================
+### 2. INICIO DE SESION
+### ============================================
+
+### Login exitoso
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "juan@example.com",
+  "password": "password123"
+}
+
+### Login con credenciales incorrectas
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "juan@example.com",
+  "password": "wrongpassword"
+}
+
+### ============================================
+### 3. PERFIL (requiere token)
+### ============================================
+
+### Obtener perfil
+GET {{baseUrl}}/auth/profile
+Authorization: Bearer {{token}}
+
+### ============================================
+### 4. CAMBIO DE CONTRASENA (requiere token)
+### ============================================
+
+### Cambio exitoso
+POST {{baseUrl}}/auth/change-password
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "currentPassword": "password123",
+  "newPassword": "nuevaPassword456"
+}
+
+### ============================================
+### 5. CRUD USUARIOS (requiere token)
+### ============================================
+
+### Listar todos los usuarios
+GET {{baseUrl}}/users
+Authorization: Bearer {{token}}
+
+### Obtener usuario por ID
+GET {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{token}}
+
+### Actualizar usuario
+PUT {{baseUrl}}/users/{{userId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Juan Perez Actualizado"
+}
+
+### Eliminar usuario
+DELETE {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{token}}
+
+### ============================================
+### 6. GOOGLE OAUTH (abrir en navegador)
+### ============================================
+
+### Login con Google
+GET http://localhost:3000/api/auth/google
+
+### ============================================
+### 7. HEALTH CHECK
+### ============================================
+
+GET http://localhost:3000/health
