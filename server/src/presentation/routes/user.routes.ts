@@ -2,17 +2,19 @@ import { Router } from "express";
 import { UserController } from "../controllers/user.controller";
 import { AuthService } from "../../application/services/auth.service";
 import { MongooseUserRepository } from "../../infrastructure/repositories/mongoose-user.repository";
-import { authenticate } from "../middleware/auth.middleware";
+import { authenticate, blockDemo, requireRole } from "../middleware/auth.middleware";
+import { validate } from "../middleware/validation.middleware";
+import { idParam, updateUserSchema } from "../validation/schemas";
 
 const router = Router();
+const userController = new UserController(new AuthService(new MongooseUserRepository()));
 
-const userRepository = new MongooseUserRepository();
-const authService = new AuthService(userRepository);
-const userController = new UserController(authService);
+// Gestión de usuarios: exclusiva de administradores
+router.use(authenticate, requireRole("admin"));
 
-router.get("/", authenticate, userController.list);
-router.get("/:id", authenticate, userController.getOne);
-router.put("/:id", authenticate, userController.update);
-router.delete("/:id", authenticate, userController.remove);
+router.get("/", userController.list);
+router.get("/:id", validate(idParam, "params"), userController.getOne);
+router.put("/:id", blockDemo, validate(idParam, "params"), validate(updateUserSchema), userController.update);
+router.delete("/:id", blockDemo, validate(idParam, "params"), userController.remove);
 
 export default router;

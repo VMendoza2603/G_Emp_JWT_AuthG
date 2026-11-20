@@ -1,17 +1,15 @@
 import { UserEntity } from "../../domain/entities/user.entity";
-import { IUserRepository } from "../../domain/interfaces/repositories/IUserRepository";
-import { UserModel } from "../database/models/user.model";
+import { IUserRepository, NewUser, UserUpdate } from "../../domain/interfaces/repositories/IUserRepository";
+import { UserModel, IUserDocument } from "../database/models/user.model";
 
 export class MongooseUserRepository implements IUserRepository {
-  async create(
-    data: Pick<UserEntity, "nombre" | "email" | "password" | "rol">
-  ): Promise<UserEntity> {
+  async create(data: NewUser): Promise<UserEntity> {
     const user = await UserModel.create(data);
     return this.toEntity(user);
   }
 
   async findByEmail(email: string): Promise<UserEntity | null> {
-    const user = await UserModel.findOne({ email });
+    const user = await UserModel.findOne({ email: email.toLowerCase() });
     return user ? this.toEntity(user) : null;
   }
 
@@ -21,43 +19,34 @@ export class MongooseUserRepository implements IUserRepository {
   }
 
   async findAll(): Promise<UserEntity[]> {
-    const users = await UserModel.find();
+    const users = await UserModel.find().sort({ createdAt: -1 });
     return users.map((u) => this.toEntity(u));
   }
 
-  async updatePassword(id: string, newPassword: string): Promise<UserEntity> {
-    const user = await UserModel.findByIdAndUpdate(
-      id,
-      { password: newPassword },
-      { new: true }
-    );
-    if (!user) throw new Error("Usuario no encontrado");
-    return this.toEntity(user);
+  async updatePassword(id: string, newPassword: string): Promise<UserEntity | null> {
+    const user = await UserModel.findByIdAndUpdate(id, { password: newPassword }, { new: true });
+    return user ? this.toEntity(user) : null;
   }
 
-  async update(
-    id: string,
-    data: Partial<Pick<UserEntity, "nombre" | "email" | "rol">>
-  ): Promise<UserEntity> {
-    const user = await UserModel.findByIdAndUpdate(id, data, { new: true });
-    if (!user) throw new Error("Usuario no encontrado");
-    return this.toEntity(user);
+  async update(id: string, data: UserUpdate): Promise<UserEntity | null> {
+    const user = await UserModel.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+    return user ? this.toEntity(user) : null;
   }
 
-  async delete(id: string): Promise<UserEntity> {
+  async delete(id: string): Promise<UserEntity | null> {
     const user = await UserModel.findByIdAndDelete(id);
-    if (!user) throw new Error("Usuario no encontrado");
-    return this.toEntity(user);
+    return user ? this.toEntity(user) : null;
   }
 
-  private toEntity(doc: any): UserEntity {
+  private toEntity(doc: IUserDocument): UserEntity {
     return {
-      id: doc._id.toString(),
+      id: String(doc._id),
       googleId: doc.googleId,
       nombre: doc.nombre,
       email: doc.email,
       password: doc.password,
       rol: doc.rol,
+      isDemo: Boolean(doc.isDemo),
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt,
     };

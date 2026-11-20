@@ -1,14 +1,5 @@
-export interface UserResponseDto {
-  id: string;
-  nombre: string;
-  email: string;
-  rol: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
+import type { UserEntityPublic } from "../../../domain/entities/user.entity";
+import type { UserUpdate } from "../../../domain/interfaces/repositories/IUserRepository";
 
-export interface UpdateUserDto {
-  nombre?: string;
-  email?: string;
-  rol?: string;
-}
+export type UserResponseDto = UserEntityPublic;
+export type UpdateUserDto = UserUpdate;

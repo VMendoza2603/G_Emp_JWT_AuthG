@@ -1,24 +1,18 @@
-import dotenv from "dotenv";
-dotenv.config();
-
-import { configurePassport } from "./infrastructure/auth/passport";
-import app from "./app";
+// Arranque local: npm run dev / npm start (en Vercel se usa src/app.ts)
+import { config, validateConfig } from "./config/env";
 import { connectDatabase } from "./infrastructure/database/mongoose";
-
-configurePassport();
-
-const PORT = process.env.PORT || 3000;
+import app from "./app";
 
 async function main() {
+  validateConfig();
   await connectDatabase();
-
-  app.listen(PORT, () => {
-    console.log(`Servidor corriendo en http://localhost:${PORT}`);
-    console.log(`Entorno: ${process.env.NODE_ENV || "development"}`);
+  app.listen(config.port, () => {
+    console.log(`Servidor corriendo en http://localhost:${config.port}`);
+    console.log(`Entorno: ${config.nodeEnv}`);
   });
 }
 
 main().catch((err) => {
-  console.error("Error al iniciar el servidor:", err);
+  console.error("Error al iniciar el servidor:", err.message);
   process.exit(1);
 });

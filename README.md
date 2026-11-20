@@ -1,129 +1,98 @@
-# Taller 4 - Autenticacion JWT, CRUD MongoDB y OAuth
+# 👥 Gestión de Empleados
 
-Sistema de autenticacion con Node.js, Express, TypeScript, MongoDB, JWT, bcrypt y Google OAuth.
+Sistema full stack para administrar el personal de una empresa, con **roles**, **indicadores** y
+autenticación **JWT + Google OAuth**.
+Frontend en **Vue 3 + Vite**, API en **Express + TypeScript** con arquitectura por capas y
+**MongoDB Atlas**, desplegado en **Vercel**.
 
-## Requisitos
+> **Pruébalo sin registrarte:** en el login usa **Administrador demo** o **Consulta demo**.
+> Las cuentas demo pueden explorar y crear, pero no eliminar, y los datos se restauran cada día.
 
-- Node.js >= 18
-- MongoDB (local o Atlas)
-- npm
+| Cuenta demo | Email | Contraseña | Puede |
+|---|---|---|---|
+| Administrador | `admin@demo.com` | `Demo1234` | Ver salarios, crear y editar empleados, ver usuarios |
+| Consulta | `consulta@demo.com` | `Demo1234` | Consultar el directorio (sin salarios) |
 
-## Instalacion
+## Funcionalidades
 
-```bash
-npm install
-```
+- **Panel con indicadores**: total de empleados, activos, de vacaciones y nómina mensual.
+- **Distribución por departamento** con salario promedio; al hacer clic se filtra la lista.
+- **Directorio** con búsqueda, filtros por departamento y estado, orden y paginación.
+- **CRUD de empleados** con formularios en ventana modal y validación en cliente y servidor.
+- **Control de acceso por roles**: el administrador gestiona; el usuario de consulta solo lee y
+  **no ve salarios** (minimización de datos).
+- **Gestión de usuarios** para el administrador: cambiar roles y eliminar cuentas.
+- **Inicio de sesión con Google** (OAuth 2.0) opcional.
+- Diseño responsive: en pantallas pequeñas la tabla se convierte en tarjetas.
 
-## Configuracion
+## Tecnologías
 
-Copia el archivo `.env.example` a `.env` y completa los valores:
-
-```bash
-cp .env.example .env
-```
-
-Variables necesarias:
-
-| Variable | Descripcion |
+| Capa | Stack |
 |---|---|
-| `MONGO_URI` | URI de conexion a MongoDB |
-| `JWT_SECRET` | Secreto para firmar tokens JWT |
-| `JWT_EXPIRES_IN` | Tiempo de expiracion del token (ej: 1h) |
-| `GOOGLE_CLIENT_ID` | ID de cliente de Google Cloud Console |
-| `GOOGLE_CLIENT_SECRET` | Secreto de cliente de Google |
-| `GOOGLE_CALLBACK_URL` | URL de callback para Google OAuth |
+| Frontend | Vue 3 (Composition API), Vue Router, Vite, CSS propio |
+| Backend | Node.js 20+, Express 4, TypeScript, Mongoose 8, JWT, bcrypt, Passport (Google), Zod, Helmet, express-rate-limit |
+| Pruebas | Vitest, Supertest, mongodb-memory-server |
+| Infraestructura | Vercel (frontend + API serverless + cron), MongoDB Atlas, GitHub Actions |
 
-### MongoDB con Docker (opcional)
+## Arquitectura de la API
+
+```
+server/src/
+├── app.ts                 # App Express (entrada en Vercel)
+├── server.ts              # Arranque local
+├── config/env.ts          # Configuración y validación del entorno
+├── domain/                # Entidades e interfaces de repositorio
+├── application/           # Servicios de negocio y DTOs
+├── infrastructure/        # Mongoose, repositorios, JWT, bcrypt, Passport, datos demo
+└── presentation/          # Rutas, controladores, middlewares y esquemas Zod
+```
+
+## Seguridad y calidad
+
+- Roles verificados en el servidor en cada petición, leyendo el rol vigente de la base de datos.
+- Validación y lista blanca de campos con Zod; protección contra inyección NoSQL y de regex.
+- Contraseñas con bcrypt (coste 12), política de mínimo 8 caracteres y límite de intentos.
+- JWT con algoritmo fijado; el token de Google viaja en el fragmento de la URL, no en la query.
+- Helmet, CORS restringido y CSP/HSTS en el frontend.
+
+Detalle en [SECURITY.md](SECURITY.md). Evaluación ISO/IEC 25010 y 27001 en
+[docs/CALIDAD.md](docs/CALIDAD.md).
+
+La API tiene **52 pruebas automáticas** que se ejecutan en cada push:
 
 ```bash
-docker-compose up -d
+cd server
+npm test
 ```
 
-Esto inicia MongoDB en `mongodb://localhost:27017/auth_db`.
-
-### Google OAuth
-
-1. Ir a [Google Cloud Console](https://console.cloud.google.com)
-2. Crear un proyecto o seleccionar uno existente
-3. Habilitar la API de Google+
-4. Crear credenciales OAuth 2.0
-5. Configurar URIs de autorizacion: `http://localhost:3000/api/auth/google/callback`
-6. Copiar el Client ID y Client Secret al `.env`
-
-## Ejecucion
+## Ejecución local
 
 ```bash
-# Desarrollo (con auto-reload)
-npm run dev
+# API
+cd server
+cp .env.example .env      # completa MONGO_URI y JWT_SECRET
+npm install
+npm run seed              # carga datos demo
+npm run dev               # http://localhost:3000
 
-# Produccion
-npm run build
-npm start
+# Frontend (otra terminal)
+cd client
+cp .env.example .env
+npm install
+npm run dev               # http://localhost:5173
 ```
 
-El servidor se inicia en `http://localhost:3000`.
+## Despliegue en Vercel
 
-## Endpoints
+Se crean **dos proyectos de Vercel** desde este repositorio:
 
-### Auth
+1. **API** — Root Directory: `server`. Vercel detecta Express (`src/app.ts`).
+   Variables: `MONGO_URI`, `JWT_SECRET`, `FRONTEND_URL`, `CRON_SECRET`, `NODE_ENV=production`
+   y, si usas Google, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_CALLBACK_URL`.
+2. **Frontend** — Root Directory: `client`. Variables: `VITE_API_URL` y `VITE_GOOGLE_AUTH`.
 
-| Metodo | Ruta | Descripcion | Auth |
-|---|---|---|---|
-| POST | `/api/auth/register` | Registrar usuario | No |
-| POST | `/api/auth/login` | Iniciar sesion | No |
-| GET | `/api/auth/profile` | Ver perfil | Si |
-| POST | `/api/auth/change-password` | Cambiar contrasena | Si |
-| POST | `/api/auth/logout` | Cerrar sesion | Si |
-| GET | `/api/auth/google` | Login con Google | No |
+El cron de `server/vercel.json` restaura los datos demo cada día a las 05:00 UTC.
 
-### Users (CRUD)
+## Licencia
 
-| Metodo | Ruta | Descripcion | Auth |
-|---|---|---|---|
-| GET | `/api/users` | Listar todos los usuarios | Si |
-| GET | `/api/users/:id` | Obtener usuario por ID | Si |
-| PUT | `/api/users/:id` | Actualizar usuario | Si |
-| DELETE | `/api/users/:id` | Eliminar usuario | Si |
-
-### Otros
-
-| Metodo | Ruta | Descripcion |
-|---|---|---|
-| GET | `/health` | Health check del servidor |
-
-## Uso con Postman
-
-1. Importar el archivo `postman_collection.json` en Postman
-2. Ejecutar el request de **Registro** o **Login** para obtener el token
-3. El token se guarda automaticamente en la variable `token`
-4. Los endpoints protegidos envian el header `Authorization: Bearer <token>`
-
-## Estructura del Proyecto
-
-```
-src/
-  interfaces/         # Tipos e interfaces
-  domain/             # Entidades y repositorios
-  application/        # Servicios y DTOs
-  infrastructure/     # Base de datos, auth, passport
-  presentation/       # Controllers, routes, middleware
-public/               # Frontend estatico
-```
-
-## Deploy
-
-### Frontend - Vercel
-
-```bash
-vercel --prod
-```
-
-### Backend - Render
-
-1. Crear cuenta en [Render](https://render.com)
-2. Crear un **Web Service**
-3. Conectar el repositorio de GitHub
-4. Configurar:
-   - Build Command: `npm install && npm run build`
-   - Start Command: `npm start`
-5. Agregar las variables de entorno en el dashboard de Render
+MIT

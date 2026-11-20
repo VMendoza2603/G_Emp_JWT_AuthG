@@ -1,25 +1,33 @@
 <template>
-  <main class="main" style="text-align:center; padding-top:4rem">
-    <div class="spinner" style="display:block"></div>
-    <p>Autenticando con Google...</p>
+  <main class="callback">
+    <div class="spinner"></div>
+    <p>{{ message }}</p>
   </main>
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { setToken } from '../auth.js'
+import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { setSession, setUser } from '../auth.js'
+import { api } from '../api.js'
 
 const router = useRouter()
-const route = useRoute()
+const message = ref('Autenticando con Google...')
 
-onMounted(() => {
-  const token = route.query.token
-  if (token) {
-    setToken(token)
-    router.push('/users')
-  } else {
-    router.push('/')
+onMounted(async () => {
+  // El token llega en el fragmento (#token=...), que nunca se envía al servidor
+  const token = new URLSearchParams(window.location.hash.slice(1)).get('token')
+  history.replaceState(null, '', window.location.pathname)
+  if (!token) return router.replace('/?error=auth_failed')
+
+  setSession(token, null)
+  try {
+    setUser(await api('/auth/profile'))
+    router.replace('/empleados')
+  } catch {
+    message.value = 'No se pudo iniciar sesión'
+    setSession(null)
+    router.replace('/?error=auth_failed')
   }
 })
 </script>

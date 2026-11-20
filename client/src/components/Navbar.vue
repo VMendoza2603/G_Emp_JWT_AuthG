@@ -1,11 +1,16 @@
 <template>
   <header>
     <nav class="navbar">
-      <span class="navbar-brand">Gestión de Empleados</span>
+      <div class="navbar-left">
+        <span class="navbar-brand">Gestión de Empleados</span>
+        <RouterLink to="/empleados" class="nav-link">Empleados</RouterLink>
+        <RouterLink v-if="isAdmin" to="/usuarios" class="nav-link">Usuarios</RouterLink>
+      </div>
       <div class="navbar-right">
         <div class="navbar-user">
-          <strong>{{ user?.nombre }}</strong>
-          <span class="navbar-badge">{{ user?.rol }}</span>
+          <strong>{{ currentUser?.nombre }}</strong>
+          <span class="navbar-badge">{{ isAdmin ? 'Administrador' : 'Consulta' }}</span>
+          <span v-if="isDemo" class="navbar-badge demo">Demo</span>
         </div>
         <button class="btn btn-danger btn-sm" @click="logout">Salir</button>
       </div>
@@ -14,32 +19,30 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { API_URL } from '../config.js'
-import { authToken, setToken } from '../auth.js'
+import { api } from '../api.js'
+import { authToken, currentUser, isAdmin, isDemo, setSession, setUser } from '../auth.js'
 
 const router = useRouter()
-const user = ref(null)
 
 async function logout() {
   try {
-    await fetch(`${API_URL}/auth/logout`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${authToken.value}` }
-    })
-  } catch {}
-  setToken(null)
+    await api('/auth/logout', { method: 'POST' })
+  } catch {
+    // Cerrar sesión siempre funciona en el cliente aunque falle la red
+  }
+  setSession(null)
   router.push('/')
 }
 
+// Refresca nombre y rol desde el servidor (por si un admin los cambió)
 onMounted(async () => {
   if (!authToken.value) return
   try {
-    const res = await fetch(`${API_URL}/auth/profile`, {
-      headers: { 'Authorization': `Bearer ${authToken.value}` }
-    })
-    if (res.ok) user.value = await res.json()
-  } catch {}
+    setUser(await api('/auth/profile'))
+  } catch {
+    // api() ya gestiona la sesión vencida
+  }
 })
 </script>

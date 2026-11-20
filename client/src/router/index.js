@@ -1,27 +1,36 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LoginView from '../views/LoginView.vue'
-import UsersView from '../views/UsersView.vue'
-import { authToken } from '../auth.js'
+import { authToken, isAdmin } from '../auth.js'
 
 const routes = [
   { path: '/', name: 'login', component: LoginView },
-  { path: '/users', name: 'users', component: UsersView, meta: { requiresAuth: true } },
-  { path: '/auth/callback', name: 'callback', component: () => import('../views/CallbackView.vue') }
+  {
+    path: '/empleados',
+    name: 'employees',
+    component: () => import('../views/EmployeesView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/usuarios',
+    name: 'users',
+    component: () => import('../views/UsersAdminView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true },
+  },
+  { path: '/auth/callback', name: 'callback', component: () => import('../views/CallbackView.vue') },
+  // Ruta antigua
+  { path: '/users', redirect: '/empleados' },
+  { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
 })
 
-router.beforeEach((to, from, next) => {
-  if (to.meta.requiresAuth && !authToken.value) {
-    next('/')
-  } else if (to.name === 'login' && authToken.value) {
-    next('/users')
-  } else {
-    next()
-  }
+router.beforeEach((to) => {
+  if (to.meta.requiresAuth && !authToken.value) return '/'
+  if (to.meta.requiresAdmin && !isAdmin.value) return '/empleados'
+  if (to.name === 'login' && authToken.value) return '/empleados'
 })
 
 export default router

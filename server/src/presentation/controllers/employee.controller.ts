@@ -1,81 +1,73 @@
-import { Request, Response, NextFunction } from "express";
+import { Response, NextFunction } from "express";
 import { EmployeeRepository } from "../../infrastructure/repositories/employee.repository";
-import { BadRequestError, NotFoundError, ConflictError } from "../../interfaces/errors";
+import type { IEmployeeDocument } from "../../infrastructure/database/models/employee.model";
+import { ConflictError, NotFoundError } from "../../interfaces/errors";
+import { AuthRequest } from "../../interfaces/types";
+import type { EmployeeQuery } from "../validation/schemas";
 
 const repo = new EmployeeRepository();
 
-export class EmployeeController {
-  create = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const { nombre, email, cargo, departamento, salario, fechaIngreso, telefono, estado } = req.body;
-
-      if (!nombre || !email || !cargo || !departamento || salario == null || !fechaIngreso) {
-        throw new BadRequestError("Todos los campos obligatorios deben ser completados");
-      }
-
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        throw new BadRequestError("El email no tiene un formato válido");
-      }
-
-      const existing = await EmployeeModel.findOne({ email });
-      if (existing) {
-        throw new ConflictError("Ya existe un empleado con ese email");
-      }
-
-      const employee = await repo.create({ nombre, email, cargo, departamento, salario, fechaIngreso, telefono, estado });
-      res.status(201).json(employee);
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  list = async (_req: Request, res: Response, next: NextFunction) => {
-    try {
-      const employees = await repo.findAll();
-      res.status(200).json(employees);
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  getOne = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const employee = await repo.findById(req.params.id);
-      if (!employee) throw new NotFoundError("Empleado no encontrado");
-      res.status(200).json(employee);
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  update = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const { email } = req.body;
-      if (email) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
-          throw new BadRequestError("El email no tiene un formato válido");
-        }
-      }
-
-      const employee = await repo.update(req.params.id, req.body);
-      if (!employee) throw new NotFoundError("Empleado no encontrado");
-      res.status(200).json(employee);
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  remove = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const employee = await repo.delete(req.params.id);
-      if (!employee) throw new NotFoundError("Empleado no encontrado");
-      res.status(200).json({ message: "Empleado eliminado exitosamente" });
-    } catch (error) {
-      next(error);
-    }
-  };
+// Minimización de datos (ISO 27001 A.8.11): solo los administradores ven los salarios
+function present(employee: IEmployeeDocument, req: AuthRequest) {
+  const data = employee.toObject();
+  if (req.user?.rol !== "admin") delete (data as Partial<typeof data>).salario;
+  return data;
 }
 
-import { EmployeeModel } from "../../infrastructure/database/models/employee.model";
+type Handler = (req: AuthRequest, res: Response, next: NextFunction) => Promise<void>;
+const handle = (fn: Handler): Handler => async (req, res, next) => {
+  try {
+    await fn(req, res, next);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export class EmployeeController {
+  list = handle(async (req, res) => {
+    const page = await repo.findPage(res.locals.query as EmployeeQuery);
+    res.json({ ...page, items: page.items.map((e) => present(e, req)) });
+  });
+
+  stats = handle(async (req, res) => {
+    const stats = await repo.stats();
+    if (req.user?.rol !== "admin") {
+      res.json({ total: stats.total, porEstado: stats.porEstado, porDepartamento: stats.porDepartamento.map(({ salarioPromedio: _s, ...d }) => d) });
+      return;
+    }
+    res.json(stats);
+  });
+
+  departments = handle(async (_req, res) => {
+    res.json(await repo.departments());
+  });
+
+  getOne = handle(async (req, res) => {
+    const employee = await repo.findById(req.params.id);
+    if (!employee) throw new NotFoundError("Empleado no encontrado");
+    res.json(present(employee, req));
+  });
+
+  create = handle(async (req, res) => {
+    if (await repo.existsByEmail(req.body.email)) {
+      throw new ConflictError("Ya existe un empleado con ese email");
+    }
+    const employee = await repo.create(req.body);
+    res.status(201).json(present(employee, req));
+  });
+
+  update = handle(async (req, res) => {
+    if (req.body.email && (await repo.existsByEmail(req.body.email, req.params.id))) {
+      throw new ConflictError("Ya existe un empleado con ese email");
+    }
+    const employee = await repo.update(req.params.id, req.body);
+    if (!employee) throw new NotFoundError("Empleado no encontrado");
+    res.json(present(employee, req));
+  });
+
+  remove = handle(async (req, res) => {
+    const employee = await repo.delete(req.params.id);
+    if (!employee) throw new NotFoundError("Empleado no encontrado");
+    res.json({ message: "Empleado eliminado exitosamente" });
+  });
+}

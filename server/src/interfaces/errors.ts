@@ -20,6 +20,12 @@ export class UnauthorizedError extends AppError {
   }
 }
 
+export class ForbiddenError extends AppError {
+  constructor(message = "Acceso denegado") {
+    super(message, 403);
+  }
+}
+
 export class BadRequestError extends AppError {
   constructor(message = "Solicitud inválida") {
     super(message, 400);
